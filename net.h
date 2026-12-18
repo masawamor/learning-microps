@@ -24,6 +24,11 @@
 #define NET_DEVICE_IS_UP(x) ((x)->flags & NET_DEVICE_FLAG_UP)
 #define NET_DEVICE_STATE(x) (NET_DEVICE_IS_UP(x) ? "UP" : "DOWN")
 
+#define NET_IFACE_FAMILY_IP   1
+#define NET_IFACE_FAMILY_IPV6 2
+
+#define NET_IFACE(x) ((struct net_iface *)(x))
+
 #define NET_PROTOCOL_TYPE_IP    0x0800
 #define NET_PROTOCOL_TYPE_ARP   0x0806
 #define NET_PROTOCOL_TYPE_IPV6  0x86dd
@@ -31,6 +36,7 @@
 // ネットワークデバイス構造体
 struct net_device {
     struct net_device *next;    // 次のネットワークデバイス。終端はNULL
+    struct net_iface *ifaces;   // ネットワークデバイスに紐付けられているインターフェースリスト
     unsigned int index;         // ネットワークデバイスのID
     char name[IFNAMSIZ];        // 名称
     uint16_t type;              // 種類(NET_DEVICE_TYPE_*)
@@ -55,6 +61,13 @@ struct net_device_ops {
     int (*output)(struct net_device *dev, uint16_t type, const uint8_t *data, size_t len, const void *dst);
 };
 
+// インタフェース管理
+struct net_iface {
+    struct net_iface *next;
+    struct net_device *dev;     // back pointer to parent (このインタフェースが紐付けられているネットワークデバイス)
+    int family;                 // IPv4 or IPv6
+};
+
 // プロトコルのパケットを処理する入力ハンドラ
 typedef void (*net_protocol_handler_t)(const uint8_t *data, size_t len, struct net_device *dev);
 
@@ -64,6 +77,10 @@ extern struct net_device *net_device_alloc(void);
 extern int net_device_register(struct net_device *dev);
 // ネットワークデバイスからデータを送信
 extern int net_device_output(struct net_device *dev, uint16_t type, const uint8_t *data, size_t len, const void *dst);
+// ネットワークデバイスにインタフェースを紐付ける
+extern int net_device_add_iface(struct net_device *dev, struct net_iface *iface);
+// ネットワークデバイスに紐付けられているインタフェースを取得する
+extern struct net_iface *net_device_get_iface(struct net_device *dev, int family);
 
 // プロトコルをプロトコルスタックに登録
 extern int net_protocol_register(uint16_t type, net_protocol_handler_t handler);

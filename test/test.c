@@ -6,6 +6,7 @@
 
 #include "util.h"
 #include "net.h"
+#include "ip.h"
 #include "driver/loopback.h"
 
 #include "test.h"
@@ -24,6 +25,7 @@ static void on_signal(int signum)
 static int setup(void)
 {
     struct sigaction sa = {0};  // {0}: 構造体のすべてのメンバを 0 で初期化
+    struct ip_iface *iface;
 
     // SIGINTを受信したらon_signalを呼ぶよう設定
     sa.sa_handler = on_signal;
@@ -44,6 +46,16 @@ static int setup(void)
         return -1;
     }
 
+    iface = ip_iface_alloc(LOOPBACK_IP_ADDR, LOOPBACK_NETMASK);
+    if (!iface) {
+        errorf("ip_iface_alloc() failure");
+        return -1;
+    }
+
+    if (ip_iface_register(dev, iface) == -1) {
+        errorf("ip_iface_register() failure");
+        return -1;
+    }
 
     // プロトコルスタックの起動
     if (net_run() == -1) {
